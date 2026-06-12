@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>GEO Audit Report — {{ audit.brand_name }}</title>
+    <style>
+        @page { size: A4; margin: 2cm; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; color: #1a1a2e; line-height: 1.5; }
+        h1 { font-size: 28px; color: #0f3460; border-bottom: 3px solid #e94560; padding-bottom: 10px; }
+        h2 { font-size: 20px; color: #0f3460; margin-top: 30px; }
+        h3 { font-size: 16px; color: #16213e; }
+        .score-circle {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: #0f3460; color: white; display: inline-flex;
+            align-items: center; justify-content: center; font-size: 36px; font-weight: bold;
+        }
+        .score-label { text-align: center; margin-top: 8px; font-size: 14px; color: #555; }
+        .metric-box { background: #f4f6f8; border-radius: 8px; padding: 14px; margin: 8px 0; }
+        .metric-title { font-weight: 600; color: #0f3460; }
+        .metric-value { font-size: 22px; font-weight: bold; color: #e94560; }
+        .insight { background: #fff3cd; border-left: 4px solid #e94560; padding: 10px 14px; margin: 8px 0; border-radius: 0 6px 6px 0; }
+        .grid { display: flex; flex-wrap: wrap; gap: 20px; }
+        .grid-item { flex: 1 1 45%; min-width: 280px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #ddd; }
+        th { background: #f4f6f8; color: #0f3460; }
+        .footer { margin-top: 40px; font-size: 12px; color: #888; text-align: center; }
+        .brand-header { background: linear-gradient(90deg, #0f3460, #16213e); color: white; padding: 24px; border-radius: 10px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="brand-header">
+        <h1 style="color:white; border:none; padding:0;">GEO Audit Report</h1>
+        <p style="margin:4px 0;"><strong>Brand:</strong> {{ audit.brand_name }}</p>
+        <p style="margin:4px 0;"><strong>Industry:</strong> {{ audit.industry or 'N/A' }}</p>
+        <p style="margin:4px 0;"><strong>Generated:</strong> {{ generated_at }}</p>
+    </div>
+
+    <div class="grid">
+        <div class="grid-item" style="text-align:center;">
+            <div class="score-circle">{{ audit.overall_score or 0 }}</div>
+            <div class="score-label">Overall GEO Score<br>(out of 100)</div>
+        </div>
+        <div class="grid-item">
+            <h3>Quick Summary</h3>
+            <ul>
+                <li><strong>Queries Run:</strong> {{ audit.query_count }}</li>
+                <li><strong>Sources Audited:</strong> {{ audit.sources | join(', ') }}</li>
+                <li><strong>Competitors Tracked:</strong> {{ audit.competitors | join(', ') or 'None' }}</li>
+                <li><strong>Keywords Tracked:</strong> {{ audit.keywords | join(', ') or 'None' }}</li>
+            </ul>
+        </div>
+    </div>
+
+    <h2>Score Breakdown</h2>
+    <div class="grid">
+        <div class="grid-item metric-box">
+            <div class="metric-title">Visibility Score</div>
+            <div class="metric-value">{{ audit.breakdown.visibility | default(0) }}</div>
+            <p style="font-size:12px; color:#666;">How early and prominently your brand appears in AI responses.</p>
+        </div>
+        <div class="grid-item metric-box">
+            <div class="metric-title">Sentiment Score</div>
+            <div class="metric-value">{{ audit.breakdown.sentiment | default(0) }}</div>
+            <p style="font-size:12px; color:#666;">Positive/negative tone when AI models mention your brand.</p>
+        </div>
+        <div class="grid-item metric-box">
+            <div class="metric-title">Recommendation Score</div>
+            <div class="metric-value">{{ audit.breakdown.recommendations | default(0) }}</div>
+            <p style="font-size:12px; color:#666;">Frequency of explicit AI recommendations for your brand.</p>
+        </div>
+        <div class="grid-item metric-box">
+            <div class="metric-title">Authority Score</div>
+            <div class="metric-value">{{ audit.breakdown.authority | default(0) }}</div>
+            <p style="font-size:12px; color:#666;">Your brand's perceived authority compared to competitors.</p>
+        </div>
+        <div class="grid-item metric-box">
+            <div class="metric-title">Keyword Alignment</div>
+            <div class="metric-value">{{ audit.breakdown.keyword_alignment | default(0) }}</div>
+            <p style="font-size:12px; color:#666;">How well your target keywords appear alongside your brand.</p>
+        </div>
+    </div>
+
+    <h2>Brand Mentions by Source</h2>
+    <table>
+        <tr><th>Source</th><th>Mentions</th><th>Sentiment</th><th>Visibility</th><th>Recommended</th></tr>
+        {% for src, data in audit.source_data.items() %}
+        <tr>
+            <td>{{ src.title() }}</td>
+            <td>{{ data.mentions }}</td>
+            <td>{{ "%.2f" % data.sentiment }}</td>
+            <td>{{ "%.0f" % (data.visibility * 100) }}%</td>
+            <td>{{ "Yes" if data.recommended else "No" }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <h2>Competitor Mentions</h2>
+    <table>
+        <tr><th>Competitor</th><th>Total Mentions</th></tr>
+        {% for comp, count in audit.competitor_data.items() %}
+        <tr><td>{{ comp.title() }}</td><td>{{ count }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h2>Keyword Performance</h2>
+    <table>
+        <tr><th>Keyword</th><th>Mentions</th></tr>
+        {% for kw, count in audit.keyword_data.items() %}
+        <tr><td>{{ kw }}</td><td>{{ count }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h2>Actionable Insights</h2>
+    {% for insight in audit.insights %}
+    <div class="insight">{{ insight }}</div>
+    {% endfor %}
+
+    <div class="footer">
+        Generated by GEO Auditor &mdash; {{ generated_at }}
+    </div>
+</body>
+</html>
